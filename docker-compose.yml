@@ -1,0 +1,99 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kasa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kasa_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-kasa_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kasa} -d ${POSTGRES_DB:-kasa_dev}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  rust:
+    build:
+      context: .
+      dockerfile: docker/rust.Dockerfile
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /workspace/backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kasa}:${POSTGRES_PASSWORD:-kasa_dev}@postgres:5432/${POSTGRES_DB:-kasa_dev}
+      RUST_LOG: ${RUST_LOG:-info,kasa_backend=debug}
+      CARGO_TARGET_DIR: /cargo-target
+    volumes:
+      - ./backend:/workspace/backend
+      - cargo_registry:/usr/local/cargo/registry
+      - cargo_git:/usr/local/cargo/git
+      - backend_target:/cargo-target
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/rust.Dockerfile
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /workspace/backend
+    command: cargo run
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-kasa}:${POSTGRES_PASSWORD:-kasa_dev}@postgres:5432/${POSTGRES_DB:-kasa_dev}
+      BIND_ADDR: 0.0.0.0:8080
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-in-prod}
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-dev-google-client-id}
+      PLUANG_TOKEN_KEY: ${PLUANG_TOKEN_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      APP_ENV: ${APP_ENV:-development}
+      DEV_AUTH_BYPASS: ${DEV_AUTH_BYPASS:-true}
+      RUST_LOG: ${RUST_LOG:-info,kasa_backend=debug}
+      CARGO_TARGET_DIR: /cargo-target
+    volumes:
+      - ./backend:/workspace/backend
+      - cargo_registry:/usr/local/cargo/registry
+      - cargo_git:/usr/local/cargo/git
+      - backend_target:/cargo-target
+
+  flutter:
+    build:
+      context: .
+      dockerfile: docker/flutter.Dockerfile
+    profiles: ["tools"]
+    working_dir: /workspace/app
+    environment:
+      PUB_CACHE: /pub-cache
+    volumes:
+      - ./app:/workspace/app
+      - pub_cache:/pub-cache
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/flutter.Dockerfile
+    profiles: ["app"]
+    depends_on:
+      - backend
+    working_dir: /workspace/app
+    command: flutter run -d web-server --web-hostname 0.0.0.0 --web-port 3000 --dart-define=API_BASE_URL=http://localhost:${BACKEND_PORT:-8080} --dart-define=ENABLE_DEV_AUTH=true
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      PUB_CACHE: /pub-cache
+    volumes:
+      - ./app:/workspace/app
+      - pub_cache:/pub-cache
+
+volumes:
+  pg_data:
+  cargo_registry:
+  cargo_git:
+  backend_target:
+  pub_cache:

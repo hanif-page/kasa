@@ -1,0 +1,24 @@
+# Secrets & local credentials (NEVER commit)
+.env
+.env.*
+!.env.example
+google-oauth.md
+*.pem
+*.key
+
+# Rust build artifacts
+backend/target/
+
+# Flutter / Dart build artifacts
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/build/
+app/coverage/
+
+# OS & editor files
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/

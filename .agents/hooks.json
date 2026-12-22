@@ -1,0 +1,25 @@
+{
+  "kasa-money-type-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/hooks/check_money_types.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "kasa-phase-gate-self-feedback": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/hooks/verify_phase_gate.py",
+        "timeout": 120
+      }
+    ]
+  }
+}
