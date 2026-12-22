@@ -274,6 +274,10 @@ class KasaController extends ChangeNotifier {
   /// Authenticates via the backend dev-bypass endpoint (`POST /api/v1/auth/dev`).
   ///
   /// Surfaces a clear inline error if the backend is offline or rejects login.
+  void warmUpBackend() {
+    unawaited(apiClient.warmUp());
+  }
+
   void setAuthError(String? message) {
     _authError = message;
     _safeNotify();
@@ -318,7 +322,7 @@ class KasaController extends ChangeNotifier {
       return false;
     } on TimeoutException {
       _authError =
-          'Could not reach Kasa backend at ${apiClient.baseUrl}. Request timed out.';
+          'Kasa backend at ${apiClient.baseUrl} is waking up or unreachable (free-tier cold start can take ~30–60s). Please try again in a moment.';
       return false;
     } on http.ClientException {
       _authError =
@@ -369,7 +373,7 @@ class KasaController extends ChangeNotifier {
       return false;
     } on TimeoutException {
       _authError =
-          'Could not reach Kasa backend at ${apiClient.baseUrl}. Request timed out.';
+          'Kasa backend at ${apiClient.baseUrl} is waking up or unreachable (free-tier cold start can take ~30–60s). Please try again in a moment.';
       return false;
     } on http.ClientException {
       _authError =

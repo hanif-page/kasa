@@ -20,6 +20,16 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailController = TextEditingController();
   final _nameController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _didWarmUp = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didWarmUp) {
+      _didWarmUp = true;
+      KasaScope.read(context).warmUpBackend();
+    }
+  }
 
   @override
   void dispose() {

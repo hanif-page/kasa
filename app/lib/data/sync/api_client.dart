@@ -29,7 +29,8 @@ class KasaApiClient {
     required String baseUrl,
     this.tokenProvider,
     http.Client? httpClient,
-    this.timeout = const Duration(seconds: 15),
+    this.timeout = const Duration(seconds: 25),
+    this.authTimeout = const Duration(seconds: 65),
   })  : baseUrl = _normalizeBaseUrl(baseUrl),
         _httpClient = httpClient ?? http.Client(),
         _ownsClient = httpClient == null;
@@ -39,6 +40,7 @@ class KasaApiClient {
   final http.Client _httpClient;
   final bool _ownsClient;
   final Duration timeout;
+  final Duration authTimeout;
 
   static String _normalizeBaseUrl(String value) {
     final trimmed = value.trim();
@@ -54,11 +56,23 @@ class KasaApiClient {
     }
   }
 
+  /// Sends a best-effort `/health` ping so sleeping free-tier backends
+  /// (e.g. Render Free) begin waking up before the user taps Sign In.
+  Future<void> warmUp() async {
+    try {
+      await _httpClient.get(_buildUri('/health'),
+          headers: const {'Accept': 'application/json'}).timeout(authTimeout);
+    } on Object {
+      // Intentionally ignored: best-effort wake-up ping only.
+    }
+  }
+
   Future<AuthResponseDto> authWithGoogle(String idToken) async {
     final json = await _postJson(
       '/api/v1/auth/google',
       body: {'id_token': idToken},
       authenticated: false,
+      timeoutOverride: authTimeout,
     );
     return AuthResponseDto.fromJson(json);
   }
@@ -74,6 +88,7 @@ class KasaApiClient {
         if (displayName != null) 'display_name': displayName,
       },
       authenticated: false,
+      timeoutOverride: authTimeout,
     );
     return AuthResponseDto.fromJson(json);
   }
@@ -166,6 +181,7 @@ class KasaApiClient {
     String path, {
     Map<String, dynamic>? body,
     required bool authenticated,
+    Duration? timeoutOverride,
   }) async {
     final uri = _buildUri(path);
     final headers = await _buildHeaders(
@@ -178,7 +194,7 @@ class KasaApiClient {
           headers: headers,
           body: body == null ? null : jsonEncode(body),
         )
-        .timeout(timeout);
+        .timeout(timeoutOverride ?? timeout);
     return _decodeResponse(response);
   }
 
