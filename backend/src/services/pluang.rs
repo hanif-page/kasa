@@ -666,10 +666,24 @@ async fn ensure_oauth_client(
 
     if !response.status().is_success() {
         let status = response.status();
-        tracing::warn!(%status, "Pluang dynamic client registration returned error status");
+        let body = response.text().await.unwrap_or_default();
+        let parsed = serde_json::from_str::<serde_json::Value>(&body).ok();
+        let error_code = parsed
+            .as_ref()
+            .and_then(|v| v.get("error"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("unknown");
+        tracing::warn!(%status, %error_code, "Pluang dynamic client registration returned error status");
+
+        if error_code == "invalid_redirect_uri" {
+            return Err(AppError::UnprocessableEntity(
+                "Pluang currently requires pre-approval for hosted HTTPS callback domains (invalid_redirect_uri). Request allowlisting from Pluang for your backend host, or keep using manual investment pockets."
+                    .to_string(),
+            ));
+        }
         return Err(AppError::Upstream {
             code: "pluang_register_failed",
-            message: "Pluang rejected OAuth client registration".to_string(),
+            message: format!("Pluang rejected OAuth client registration ({error_code})"),
         });
     }
 
