@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect x="0" y="0" width="512" height="512" rx="143" ry="143" fill="#102B25"/>
+  <!-- Vertical stem of geometric K -->
+  <line x1="174" y1="133" x2="174" y2="379" stroke="#F4FFF9" stroke-width="59" stroke-linecap="round"/>
+  <!-- Upper arm (emerald accent) -->
+  <line x1="195" y1="256" x2="348" y2="143" stroke="#10B981" stroke-width="59" stroke-linecap="round"/>
+  <!-- Lower arm -->
+  <line x1="195" y1="256" x2="348" y2="369" stroke="#F4FFF9" stroke-width="59" stroke-linecap="round"/>
+</svg>
