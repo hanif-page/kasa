@@ -7,16 +7,39 @@ pub mod routes;
 pub mod services;
 pub mod state;
 
-use axum::http::{header, Method};
+use axum::http::{header, HeaderValue, Method};
 use axum::Router;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 
 use crate::state::AppState;
 
 pub fn build_router(state: AppState) -> Router {
+    let allow_origin = if !state.config.allowed_origins.is_empty() {
+        let origins: Vec<HeaderValue> = state
+            .config
+            .allowed_origins
+            .iter()
+            .filter_map(|raw| match HeaderValue::from_str(raw) {
+                Ok(value) => Some(value),
+                Err(err) => {
+                    tracing::warn!(origin = %raw, error = %err, "ignoring invalid ALLOWED_ORIGINS entry");
+                    None
+                }
+            })
+            .collect();
+        AllowOrigin::list(origins)
+    } else if state.config.is_production() {
+        tracing::warn!(
+            "ALLOWED_ORIGINS is empty in production; blocking wildcard cross-origin requests"
+        );
+        AllowOrigin::list(Vec::new())
+    } else {
+        AllowOrigin::any()
+    };
+
     let cors = CorsLayer::new()
-        .allow_origin(Any)
+        .allow_origin(allow_origin)
         .allow_methods([
             Method::GET,
             Method::POST,

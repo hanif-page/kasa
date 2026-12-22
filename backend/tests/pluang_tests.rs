@@ -199,6 +199,7 @@ async fn sync_401_invalid_token_marks_expired_and_preserves_cached_valuations() 
         pluang_scopes: READ_ONLY_SCOPES.to_string(),
         app_env: "test".to_string(),
         dev_auth_bypass: false,
+        allowed_origins: Vec::new(),
     };
 
     let user_id = Uuid::now_v7();

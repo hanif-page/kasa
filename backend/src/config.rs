@@ -47,6 +47,7 @@ pub struct Config {
     pub pluang_scopes: String,
     pub app_env: String,
     pub dev_auth_bypass: bool,
+    pub allowed_origins: Vec<String>,
 }
 
 impl fmt::Debug for Config {
@@ -67,6 +68,7 @@ impl fmt::Debug for Config {
             .field("pluang_scopes", &self.pluang_scopes)
             .field("app_env", &self.app_env)
             .field("dev_auth_bypass", &self.dev_auth_bypass)
+            .field("allowed_origins", &self.allowed_origins)
             .finish()
     }
 }
@@ -96,6 +98,7 @@ impl Config {
         let pluang_token_key = parse_hex_key_32(&pluang_token_key_raw)?;
 
         let pluang_scopes = env_or_default("PLUANG_SCOPES", DEFAULT_PLUANG_SCOPES);
+        let allowed_origins = parse_csv_env("ALLOWED_ORIGINS");
 
         let config = Self {
             database_url,
@@ -113,6 +116,7 @@ impl Config {
             pluang_scopes,
             app_env,
             dev_auth_bypass,
+            allowed_origins,
         };
 
         config.validate()?;
@@ -162,6 +166,15 @@ fn env_or_default(name: &'static str, default: &str) -> String {
         Ok(value) if !value.trim().is_empty() => value,
         _ => default.to_owned(),
     }
+}
+
+fn parse_csv_env(name: &'static str) -> Vec<String> {
+    env::var(name)
+        .unwrap_or_default()
+        .split(',')
+        .map(|entry| entry.trim().trim_end_matches('/').to_owned())
+        .filter(|entry| !entry.is_empty())
+        .collect()
 }
 
 fn parse_bool_env(name: &'static str, default: bool) -> Result<bool, ConfigError> {

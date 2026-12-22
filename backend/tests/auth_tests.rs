@@ -37,6 +37,7 @@ fn test_state(app_env: &str, dev_auth_bypass: bool, jwks_url: &str) -> AppState 
         pluang_scopes: "portfolio:read market:read".to_string(),
         app_env: app_env.to_string(),
         dev_auth_bypass,
+        allowed_origins: Vec::new(),
     };
 
     let pool = PgPoolOptions::new()
@@ -284,4 +285,42 @@ async fn google_jwks_rejects_invalid_headers_and_unknown_kid() {
     assert!(format!("{err:?}").contains("Unauthorized"));
 
     server.abort();
+}
+
+#[tokio::test]
+async fn cors_restricts_origins_when_configured() {
+    let mut state = test_state("production", false, "http://127.0.0.1:9/jwks");
+    let mut config = (*state.config).clone();
+    config.allowed_origins = vec!["https://kasa.amrhanif15.workers.dev".to_string()];
+    state.config = Arc::new(config);
+
+    let app = kasa_backend::build_router(state);
+
+    let allowed_req = Request::builder()
+        .uri("/health")
+        .header(header::ORIGIN, "https://kasa.amrhanif15.workers.dev")
+        .body(Body::empty())
+        .expect("request build should succeed");
+    let allowed_res = app.clone().oneshot(allowed_req).await.expect("oneshot ok");
+    assert_eq!(
+        allowed_res
+            .headers()
+            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .and_then(|v| v.to_str().ok()),
+        Some("https://kasa.amrhanif15.workers.dev")
+    );
+
+    let blocked_req = Request::builder()
+        .uri("/health")
+        .header(header::ORIGIN, "https://evil.example.com")
+        .body(Body::empty())
+        .expect("request build should succeed");
+    let blocked_res = app.oneshot(blocked_req).await.expect("oneshot ok");
+    assert!(
+        blocked_res
+            .headers()
+            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .is_none(),
+        "disallowed origin must not receive access-control-allow-origin"
+    );
 }

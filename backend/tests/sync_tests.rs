@@ -79,6 +79,7 @@ fn test_config(database_url: String) -> Config {
         pluang_scopes: "portfolio:read market:read".to_owned(),
         app_env: "development".to_owned(),
         dev_auth_bypass: false,
+        allowed_origins: Vec::new(),
     }
 }
 
