@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kasa_app/app/kasa_controller.dart';
 import 'package:kasa_app/app/kasa_scope.dart';
+import 'package:kasa_app/features/auth/google_web_button.dart';
 import 'package:kasa_app/theme/theme.dart';
 import 'package:kasa_app/widgets/widgets.dart';
 
@@ -217,21 +218,41 @@ class _AuthScreenState extends State<AuthScreen> {
             ),
           ),
           const SizedBox(height: KasaSpacing.xl),
-          OutlinedButton.icon(
-            key: const Key('auth_google_button'),
-            onPressed:
-                isBusy ? null : () => _handleGoogleSignIn(context, controller),
-            icon: const Icon(Icons.account_circle_outlined, size: 20),
-            label: const Text('Continue with Google'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: KasaSpacing.md + 2),
-              side: BorderSide(color: colors.border),
-              foregroundColor: colors.textPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: KasaRadii.smAll,
+          if (isGoogleWebButtonSupported &&
+              controller.googleWebClientId.trim().isNotEmpty)
+            IgnorePointer(
+              ignoring: isBusy,
+              child: Opacity(
+                opacity: isBusy ? 0.6 : 1,
+                child: GoogleWebSignInButton(
+                  clientId: controller.googleWebClientId.trim(),
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                  onIdToken: (idToken) async {
+                    controller.setAuthError(null);
+                    await controller.signInWithGoogleIdToken(idToken);
+                  },
+                  onError: (message) => controller.setAuthError(message),
+                ),
+              ),
+            )
+          else
+            OutlinedButton.icon(
+              key: const Key('auth_google_button'),
+              onPressed: isBusy
+                  ? null
+                  : () => _handleGoogleSignIn(context, controller),
+              icon: const Icon(Icons.account_circle_outlined, size: 20),
+              label: const Text('Continue with Google'),
+              style: OutlinedButton.styleFrom(
+                padding:
+                    const EdgeInsets.symmetric(vertical: KasaSpacing.md + 2),
+                side: BorderSide(color: colors.border),
+                foregroundColor: colors.textPrimary,
+                shape: RoundedRectangleBorder(
+                  borderRadius: KasaRadii.smAll,
+                ),
               ),
             ),
-          ),
           if (authError != null) ...[
             const SizedBox(height: KasaSpacing.lg),
             Container(

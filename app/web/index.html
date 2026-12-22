@@ -16,6 +16,59 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script>
+    window.kasaGoogleButton = {
+      mount: function(clientId, isDark, onToken, onError) {
+        const container = document.createElement('div');
+        container.style.width = '100%';
+        container.style.display = 'flex';
+        container.style.justifyContent = 'center';
+        container.style.alignItems = 'center';
+        container.style.minHeight = '44px';
+
+        let attempts = 0;
+        const maxAttempts = 40;
+        function render() {
+          if (window.google && window.google.accounts && window.google.accounts.id) {
+            try {
+              window.google.accounts.id.initialize({
+                client_id: clientId,
+                auto_select: false,
+                callback: function(response) {
+                  if (response && response.credential) {
+                    onToken(response.credential);
+                  } else {
+                    onError('No Google credential was returned.');
+                  }
+                }
+              });
+              window.google.accounts.id.renderButton(container, {
+                type: 'standard',
+                theme: isDark ? 'filled_black' : 'outline',
+                size: 'large',
+                text: 'continue_with',
+                shape: 'rectangular',
+                logo_alignment: 'left',
+                width: 340
+              });
+            } catch (err) {
+              onError(String(err));
+            }
+            return;
+          }
+          attempts += 1;
+          if (attempts < maxAttempts) {
+            setTimeout(render, 150);
+          } else {
+            onError('Google Sign-In could not load. Check your connection or ad blocker.');
+          }
+        }
+        setTimeout(render, 0);
+        return container;
+      }
+    };
+  </script>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>

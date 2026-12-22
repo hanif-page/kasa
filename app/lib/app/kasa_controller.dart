@@ -274,6 +274,11 @@ class KasaController extends ChangeNotifier {
   /// Authenticates via the backend dev-bypass endpoint (`POST /api/v1/auth/dev`).
   ///
   /// Surfaces a clear inline error if the backend is offline or rejects login.
+  void setAuthError(String? message) {
+    _authError = message;
+    _safeNotify();
+  }
+
   Future<bool> signInWithDev({
     required String email,
     String? displayName,
