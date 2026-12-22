@@ -1,0 +1,12 @@
+{
+  "name": "Kasa — Personal Financial Tracker",
+  "short_name": "Kasa",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#102B25",
+  "description": "Local-first personal financial tracker.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": []
+}
