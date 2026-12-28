@@ -169,20 +169,3 @@ Always keep PostgreSQL and Drift SQLite strictly in sync (see `.agents/skills/db
 3. Update `app/lib/data/tables/kasa_tables.dart`, increment `schemaVersion` with a migration in `app_database.dart`, and run `make flutter-codegen`.
 4. Update `app/lib/data/sync/sync_models.dart` and `sync_service.dart`.
 5. **Deploy backend first**, then rebuild and deploy the frontend.
-
----
-
-## Security Notes
-
-- **Never commit secrets:** `.env`, `.env.*`, and `google-oauth.md` are excluded via `.gitignore`.
-- **Production guards:** `backend/src/config.rs` refuses to start if `APP_ENV=production` and `DEV_AUTH_BYPASS=true`, requires `JWT_SECRET >= 32` bytes, and enforces strictly read-only `PLUANG_SCOPES` (`portfolio:read market:read`).
-- **CORS:** Set `ALLOWED_ORIGINS` on Render to your exact frontend origin (e.g., `https://kasa.amrhanif15.workers.dev`). Empty `ALLOWED_ORIGINS` in production blocks wildcard cross-origin requests.
-- **Google OAuth:** Only the **Web Client ID** is needed (the backend verifies `id_token` via Google's public JWKS). No Client Secret is required.
-
-For full initial free-tier hosting setup details, see [docs/DEPLOY_FREE.md](docs/DEPLOY_FREE.md).
-
----
-
-## License
-
-Add your preferred open-source license file (e.g., MIT or Apache-2.0) to `LICENSE`.
